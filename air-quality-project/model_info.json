@@ -1,0 +1,1 @@
+{"features": ["PM25", "PM10", "CO2", "Temperature", "Humidity"], "categories": ["Good", "Hazardous", "Moderate", "Unhealthy"], "accuracy": 1.0}

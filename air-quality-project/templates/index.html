@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Air Quality Monitoring System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .unit {
+            font-size: 0.85em;
+            color: #888;
+            margin-left: 5px;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        .result {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+            animation: slideIn 0.5s;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .result h3 {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+        }
+        
+        .confidence {
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            opacity: 0.9;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-box {
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            color: white;
+        }
+        
+        .stat-box h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+        
+        .stat-box p {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .history-table {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+        }
+        
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .badge {
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        
+        .badge-good { background: #28a745; color: white; }
+        .badge-moderate { background: #ffc107; color: #333; }
+        .badge-unhealthy { background: #fd7e14; color: white; }
+        .badge-hazardous { background: #dc3545; color: white; }
+        
+        .loading {
+            text-align: center;
+            color: #667eea;
+            font-size: 1.1em;
+            padding: 20px;
+        }
+        
+        .grid-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .refresh-btn {
+            background: #28a745;
+            padding: 10px 20px;
+            width: auto;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🌍 Air Quality Monitoring System</h1>
+        <p>Real-time Air Quality Analysis with Machine Learning</p>
+    </div>
+    
+    <div class="container">
+        <!-- Left Panel - Input Form -->
+        <div class="card">
+            <h2>📊 Analyze Air Quality</h2>
+            
+            <form id="predictionForm">
+                <div class="grid-inputs">
+                    <div class="input-group">
+                        <label for="pm25">PM2.5 <span class="unit">(μg/m³)</span></label>
+                        <input type="number" id="pm25" step="0.01" required placeholder="e.g., 35.5">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="pm10">PM10 <span class="unit">(μg/m³)</span></label>
+                        <input type="number" id="pm10" step="0.01" required placeholder="e.g., 45.2">
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label for="co2">CO2 Level <span class="unit">(ppm)</span></label>
+                    <input type="number" id="co2" step="0.01" required placeholder="e.g., 450">
+                </div>
+                
+                <div class="grid-inputs">
+                    <div class="input-group">
+                        <label for="temperature">Temperature <span class="unit">(°C)</span></label>
+                        <input type="number" id="temperature" step="0.01" required placeholder="e.g., 25">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="humidity">Humidity <span class="unit">(%)</span></label>
+                        <input type="number" id="humidity" step="0.01" required placeholder="e.g., 60">
+                    </div>
+                </div>
+                
+                <button type="submit">🔍 Analyze Air Quality</button>
+            </form>
+            
+            <div class="result" id="result">
+                <h3 id="prediction"></h3>
+                <p class="confidence" id="confidence"></p>
+                <p id="message"></p>
+            </div>
+        </div>
+        
+        <!-- Right Panel - Statistics & History -->
+        <div class="card">
+            <h2>📈 Analytics Dashboard</h2>
+            
+            <div class="stats">
+                <div class="stat-box" style="background: #28a745;">
+                    <h3 id="goodCount">0</h3>
+                    <p>Good</p>
+                </div>
+                <div class="stat-box" style="background: #ffc107;">
+                    <h3 id="moderateCount">0</h3>
+                    <p>Moderate</p>
+                </div>
+                <div class="stat-box" style="background: #fd7e14;">
+                    <h3 id="unhealthyCount">0</h3>
+                    <p>Unhealthy</p>
+                </div>
+                <div class="stat-box" style="background: #dc3545;">
+                    <h3 id="hazardousCount">0</h3>
+                    <p>Hazardous</p>
+                </div>
+            </div>
+            
+            <button class="refresh-btn" onclick="loadHistory()">🔄 Refresh History</button>
+            
+            <div class="history-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>PM2.5</th>
+                            <th>CO2</th>
+                            <th>Temp</th>
+                            <th>Result</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTable">
+                        <tr>
+                            <td colspan="5" class="loading">Loading history...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_GATEWAY_HISTORY = 'YOUR_API_GATEWAY_HISTORY_URL'; // Replace this!
+        
+        // Load history on page load
+        window.onload = function() {
+            loadHistory();
+        };
+        
+        // Load prediction history from DynamoDB
+        async function loadHistory() {
+            try {
+                const response = await fetch(API_GATEWAY_HISTORY);
+                const data = await response.json();
+                
+                const historyTable = document.getElementById('historyTable');
+                historyTable.innerHTML = '';
+                
+                if (data.length === 0) {
+                    historyTable.innerHTML = '<tr><td colspan="5" style="text-align: center;">No predictions yet</td></tr>';
+                    return;
+                }
+                
+                // Count predictions by category
+                let counts = {Good: 0, Moderate: 0, Unhealthy: 0, Hazardous: 0};
+                
+                data.forEach(item => {
+                    counts[item.prediction] = (counts[item.prediction] || 0) + 1;
+                    
+                    const time = new Date(item.timestamp).toLocaleString();
+                    const badgeClass = 'badge-' + item.prediction.toLowerCase();
+                    
+                    const row = `
+                        <tr>
+                            <td style="font-size: 0.85em;">${time}</td>
+                            <td>${parseFloat(item.pm25).toFixed(1)}</td>
+                            <td>${parseFloat(item.co2).toFixed(0)}</td>
+                            <td>${parseFloat(item.temperature).toFixed(1)}°C</td>
+                            <td><span class="badge ${badgeClass}">${item.prediction}</span></td>
+                        </tr>
+                    `;
+                    historyTable.innerHTML += row;
+                });
+                
+                // Update statistics
+                document.getElementById('goodCount').textContent = counts.Good || 0;
+                document.getElementById('moderateCount').textContent = counts.Moderate || 0;
+                document.getElementById('unhealthyCount').textContent = counts.Unhealthy || 0;
+                document.getElementById('hazardousCount').textContent = counts.Hazardous || 0;
+                
+            } catch (error) {
+                console.error('Error loading history:', error);
+                document.getElementById('historyTable').innerHTML = 
+                    '<tr><td colspan="5" style="text-align: center; color: red;">Error loading history</td></tr>';
+            }
+        }
+        
+        // Handle form submission
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const result = document.getElementById('result');
+            result.style.display = 'none';
+            
+            const data = {
+                pm25: document.getElementById('pm25').value,
+                pm10: document.getElementById('pm10').value,
+                co2: document.getElementById('co2').value,
+                temperature: document.getElementById('temperature').value,
+                humidity: document.getElementById('humidity').value
+            };
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                
+                const resultData = await response.json();
+                
+                if (resultData.error) {
+                    alert('Error: ' + resultData.error);
+                    return;
+                }
+                
+                document.getElementById('prediction').textContent = resultData.prediction;
+                document.getElementById('confidence').textContent = 
+                    `Confidence: ${resultData.confidence}%`;
+                document.getElementById('message').textContent = resultData.message;
+                
+                result.style.backgroundColor = resultData.color + '22';
+                result.style.borderLeft = `5px solid ${resultData.color}`;
+                result.style.display = 'block';
+                
+                // Reload history after 1 second to show new entry
+                setTimeout(loadHistory, 1000);
+                
+            } catch (error) {
+                alert('Error making prediction: ' + error);
+            }
+        });
+    </script>
+</body>
+</html>
